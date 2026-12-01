@@ -1,0 +1,26 @@
+name: Build Windows installer
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: build, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoximixDJ
+          path: dist/*.exe
+      - name: Publish release (permanent download link)
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --target "${{ github.sha }}" --title "Moximix DJ (latest build)" --notes "Windows installer and portable exe. Unsigned: if SmartScreen warns, click More info > Run anyway."
+          gh release upload latest dist/Moximix-DJ-Setup.exe dist/Moximix-DJ-Portable.exe --clobber
