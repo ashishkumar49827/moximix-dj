@@ -1,0 +1,44 @@
+{
+  "name": "moximix-dj",
+  "version": "1.0.0",
+  "description": "Moximix DJ - DJ mixer for Windows: dual decks, crossfader, sampler, FX, EQ, mix recording and a local music library. Electron + Web Audio.",
+  "main": "main.js",
+  "license": "GPL-3.0-or-later",
+  "author": "Ashish Kumar",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --publish never"
+  },
+  "dependencies": {
+    "music-metadata": "^10.4.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.ashish.moximixdj",
+    "productName": "Moximix DJ",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "LICENSE",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Moximix-DJ-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "Moximix-DJ-Portable.exe"
+    }
+  }
+}

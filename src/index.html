@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' media: blob: data:; media-src 'self' media: blob:; img-src 'self' media: data: blob:; style-src 'self' 'unsafe-inline'">
+<title>DiscDj</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="orange">
+
+<!-- ======== TOP BAR ======== -->
+<header id="topbar">
+  <div class="logo-badge">&#127911;</div>
+  <div class="logo">Disc<span>Dj</span></div>
+  <nav id="viewTabs">
+    <button class="vtab active" data-view="mixer">&#119070; MIXER</button>
+    <button class="vtab" data-view="library">&#127925; LIBRARY</button>
+    <button class="vtab" data-view="effects">&#9733; EFFECTS</button>
+    <button class="vtab" data-view="record">&#9679; RECORD</button>
+    <button class="vtab" data-view="settings">&#9881; SETTINGS</button>
+  </nav>
+  <div class="top-spacer"></div>
+  <button id="btnRec" class="rec-btn" title="Record the mix"></button>
+  <span id="recTime" class="rec-time" hidden>0:00</span>
+  <div id="themeDots" title="Theme"></div>
+</header>
+
+<!-- ======== MIXER VIEW ======== -->
+<main id="view-mixer" class="view">
+  <div id="decksrow">
+    <!-- DECK A -->
+    <section class="deck" id="deckA" data-side="A">
+      <div class="deck-info">
+        <span class="note-ico">&#127925;</span>
+        <div class="deck-info-main">
+          <div class="lcd-title">&mdash; load a track &mdash;</div>
+          <div class="lcd-time"><span class="t-elapsed">0:00</span>/<span class="t-total">0:00</span></div>
+        </div>
+        <div class="bpm-box"><span class="bpm-ico">&#9998;</span> BPM: <span class="bpm-val">---</span></div>
+      </div>
+      <canvas class="wave-overview"></canvas>
+      <div class="loop-row">
+        <span class="loop-io"><button class="loop-in">IN</button><button class="loop-out">OUT</button></span>
+        <span class="loop-sizes">
+          <button class="beatloop" data-beats="8">8</button><button class="beatloop" data-beats="4">4</button>
+          <button class="beatloop" data-beats="2">2</button><button class="beatloop hot" data-beats="1">1</button>
+          <button class="beatloop" data-beats="2">2</button><button class="beatloop" data-beats="4">4</button>
+          <button class="beatloop" data-beats="8">8</button><button class="beatloop" data-beats="16">16</button>
+        </span>
+      </div>
+      <div class="deck-body">
+        <div class="deck-side">
+          <button class="side-btn reloop" title="Reloop / exit loop">RELOOP<br>/ EXIT</button>
+          <div class="side-group">
+            <span class="side-label">Pitch Bend</span>
+            <div class="pb-row"><button class="round-sm bendminus">&minus;</button><button class="round-sm bendplus">+</button></div>
+          </div>
+          <button class="side-btn keylock" title="Key lock - comes in a later update">KEY LOCK</button>
+          <button class="side-btn fxbtn" title="Deck effect on/off">FX</button>
+          <button class="side-btn samplerbtn" title="Open the sampler">SAMPLER</button>
+        </div>
+        <div class="platter" title="Jog wheel - drag to scratch">
+          <div class="platter-disc"><div class="platter-dots"></div><div class="platter-logo">dj</div></div>
+        </div>
+        <div class="tempo-col">
+          <span class="tempo-max">+<span class="range-pct">8</span>%</span>
+          <div class="tempo-slider-wrap">
+            <div class="tempo-scale"></div>
+            <input type="range" class="pitch vfader" min="-1" max="1" step="0.0005" value="0">
+            <div class="tempo-thumb"></div>
+          </div>
+          <span class="tempo-min">-<span class="range-pct2">8</span>%</span>
+          <span class="tempo-label">TEMPO</span>
+          <span class="pitch-val">+0.0%</span>
+        </div>
+      </div>
+      <div class="deck-bottom">
+        <button class="deck-transport cue" title="Cue (hold to preview)">CUE</button>
+        <button class="deck-transport play" title="Play / pause">&#9658;</button>
+        <div class="top-spacer"></div>
+        <button class="sync-btn sync">SYNC</button>
+        <button class="round-sm brake" title="Brake / spin-up">&#10227;</button>
+        <button class="round-sm rev" title="Reverse">REV</button>
+        <button class="round-sm cuebtn" title="Headphone cue">&#127911;</button>
+        <button class="round-sm unload" title="Eject">&#9167;</button>
+      </div>
+      <div class="deck-load-hint">drop a track here</div>
+    </section>
+
+    <!-- CENTER MIXER -->
+    <section id="mixer">
+      <div class="mixer-top">
+        <button class="round-btn" id="mxLibrary" title="Library">&#9776;</button>
+        <button class="round-btn" id="mxEffects" title="Equalizer">&#185;</button>
+        <button class="round-btn" id="mxRecord" title="Recordings">&#127925;</button>
+      </div>
+      <div class="mixer-knobs">
+        <div class="mk-col" data-deck="A">
+          <div class="knob" data-param="gain" data-min="-24" data-max="12" data-value="0"><div class="knob-dial"></div><label>GAIN</label></div>
+          <div class="knob" data-param="high" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>TREBLE</label></div>
+          <div class="knob" data-param="mid" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>MID</label></div>
+          <div class="knob" data-param="low" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>BASS</label></div>
+          <div class="knob" data-param="filter" data-min="-1" data-max="1" data-value="0"><div class="knob-dial"></div><label>FILTER</label></div>
+        </div>
+        <div class="mk-center">
+          <div class="vu-stack">
+            <canvas class="vu" id="vuA"></canvas>
+            <canvas class="vu" id="vuMaster"></canvas>
+            <canvas class="vu" id="vuB"></canvas>
+          </div>
+          <span class="vu-label">VOLUME</span>
+          <div class="mini-faders">
+            <input type="range" class="vfader" id="faderA" min="0" max="1" step="0.005" value="1" title="Deck A volume">
+            <input type="range" class="vfader" id="masterVol" min="0" max="1.2" step="0.005" value="1" title="Master volume">
+            <input type="range" class="vfader" id="faderB" min="0" max="1" step="0.005" value="1" title="Deck B volume">
+          </div>
+        </div>
+        <div class="mk-col" data-deck="B">
+          <div class="knob" data-param="gain" data-min="-24" data-max="12" data-value="0"><div class="knob-dial"></div><label>GAIN</label></div>
+          <div class="knob" data-param="high" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>TREBLE</label></div>
+          <div class="knob" data-param="mid" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>MID</label></div>
+          <div class="knob" data-param="low" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>BASS</label></div>
+          <div class="knob" data-param="filter" data-min="-1" data-max="1" data-value="0"><div class="knob-dial"></div><label>FILTER</label></div>
+        </div>
+      </div>
+      <div class="mixer-transport">
+        <button class="round-btn big-round" id="mxPrev" title="Restart / previous">&#9198;</button>
+        <button class="round-btn big-round play-round" id="mxPlay" title="Play / pause (focused deck)">&#9658;</button>
+        <button class="round-btn big-round" id="mxNext" title="Next track">&#9197;</button>
+      </div>
+      <div class="xfader-wrap">
+        <span class="xf-label">&#9664; A</span>
+        <input type="range" id="xfader" min="0" max="1" step="0.002" value="0.5">
+        <span class="xf-label">B &#9654;</span>
+      </div>
+      <select id="xcurve" class="mini-select" title="Crossfader curve">
+        <option value="smooth">SMOOTH</option><option value="linear">LINEAR</option><option value="cut">CUT</option>
+      </select>
+      <div class="autofade-row">
+        <button class="round-sm" id="btnCueMaster" title="Cue master volume">&#127911;</button>
+        <label class="af-label"><input type="checkbox" id="chkAutofade"> AUTO FADE</label>
+        <select id="autofadeSecs" class="mini-select">
+          <option value="2">2s</option><option value="5" selected>5s</option><option value="10">10s</option><option value="15">15s</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- DECK B (mirrored, cloned by JS) -->
+    <section class="deck mirror" id="deckB" data-side="B"></section>
+  </div>
+
+  <!-- LIBRARY ROW -->
+  <div id="librow">
+    <aside id="libSide">
+      <button class="side-cat active" data-cat="all">&#127925; All Music (<span id="allCount">0</span>)</button>
+      <button class="side-cat" data-cat="playlists">&#9776; Playlists</button>
+      <button class="side-cat" data-cat="favorites">&#9733; My Favorites</button>
+      <button class="side-cat" data-cat="recent">&#128337; Recently Played</button>
+      <button class="side-cat" data-cat="most">&#20070; Most Played</button>
+      <button class="side-cat" data-cat="recordings">&#9679; Recorded Mixes</button>
+      <button class="side-cat" data-cat="folders">&#128193; Folders</button>
+      <button class="side-cat" data-cat="queue">&#10148; Queue</button>
+    </aside>
+    <div id="libMain">
+      <div id="browserTools">
+        <input id="searchBox" type="search" placeholder="Search...">
+        <select id="sortSel" class="mini-select">
+          <option value="title">Title</option><option value="artist">Artist</option><option value="album">Album</option>
+          <option value="bpm">BPM</option><option value="plays">Most played</option><option value="leastPlayed">Least played</option>
+          <option value="recentlyPlayed">Recently played</option><option value="recentlyAdded">Recently added</option>
+          <option value="topRated">Top rated</option>
+        </select>
+        <button id="btnReverse" class="tiny" title="Reverse order">&#8645;</button>
+        <button id="btnPlayAll" class="tiny">PLAY ALL</button>
+        <button id="btnShuffleAll" class="tiny">SHUFFLE ALL</button>
+        <div class="top-spacer"></div>
+        <span id="libStats">0 songs</span>
+        <button id="btnAddFiles" class="tiny">+ FILES</button>
+        <button id="btnAddFolder" class="tiny">+ FOLDER</button>
+        <button id="btnRescan" class="tiny">RESCAN</button>
+      </div>
+      <div id="browserContent"></div>
+    </div>
+    <aside id="miniPlayer">
+      <div class="mp-art"><div class="mp-bars" id="mpBars"></div><span class="mp-note">&#127925;</span></div>
+      <div class="mp-title" id="mpTitle">-</div>
+      <div class="mp-controls">
+        <button class="round-sm" id="mpPrev">&#9198;</button>
+        <button class="round-sm play-sm" id="mpPlay">&#9658;</button>
+        <button class="round-sm" id="mpNext">&#9197;</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- ======== LIBRARY VIEW (maximized browser) ======== -->
+<section id="view-library" class="view" hidden></section>
+
+<!-- ======== EFFECTS VIEW ======== -->
+<section id="view-effects" class="view" hidden>
+  <div class="panel">
+    <h3>10-Band Equalizer <span class="dim">(master output)</span></h3>
+    <div class="eq-head">
+      <label class="switch-label">ON <input type="checkbox" id="eqOn" checked></label>
+      <select id="eqPreset" class="mini-select">
+        <option value="">Custom</option><option value="flat">Flat</option><option value="bass">Bass Boost</option>
+        <option value="vocal">Vocal</option><option value="dance">Dance</option><option value="rock">Rock</option>
+        <option value="treble">Treble Boost</option>
+      </select>
+      <button id="eqReset" class="tiny">RESET</button>
+    </div>
+    <div id="eqBands"></div>
+    <h3 style="margin-top:14px">Deck Effects</h3>
+    <p class="dim">Each deck has an FX button (echo / flanger / reverb with a mix knob), a resonant filter, brake, spin-up and reverse. Use the FX button on the deck to arm it.</p>
+  </div>
+</section>
+
+<!-- ======== RECORD VIEW ======== -->
+<section id="view-record" class="view" hidden>
+  <div class="panel">
+    <h3>Record the mix</h3>
+    <div class="rec-row">
+      <button id="btnRec2" class="big-rec">&#9679; START RECORDING</button>
+      <span id="recTime2" class="rec-time" hidden>0:00</span>
+      <label class="dim">Format <select id="setRecFmt" class="mini-select"><option value="webm">WebM (Opus)</option><option value="wav">WAV</option></select></label>
+      <label class="dim">Limit (min, 0 = none) <input type="number" id="setRecLimit" min="0" max="600" value="0" style="width:56px"></label>
+      <button id="btnOpenRec" class="tiny">OPEN FOLDER</button>
+    </div>
+    <h3 style="margin-top:14px">Recorded Mixes</h3>
+    <div id="recordingsList"></div>
+  </div>
+</section>
+
+<!-- ======== SETTINGS VIEW ======== -->
+<section id="view-settings" class="view" hidden>
+  <div class="panel">
+    <h3>Settings</h3>
+    <div class="set-grid">
+      <div class="set-block">
+        <h4>Music folders</h4>
+        <ul id="folderList"></ul>
+        <button id="setAddFolder" class="tiny">+ ADD FOLDER</button>
+        <button id="setRescan" class="tiny">RESCAN NOW</button>
+        <div id="scanStatus"></div>
+      </div>
+      <div class="set-block">
+        <h4>Audio</h4>
+        <label>Filter resonance <input type="range" id="setReso" min="0.5" max="8" step="0.1" value="0.7"><span id="setResoVal">0.7</span></label>
+        <label>Filter order <select id="setOrder" class="mini-select"><option value="2">12 dB/oct</option><option value="4">24 dB/oct</option></select></label>
+        <label>Volume boost <input type="range" id="setBoost" min="0" max="12" step="0.5" value="0"><span id="setBoostVal">0 dB</span></label>
+        <label>Limiter release <input type="range" id="setLimitRel" min="20" max="500" step="10" value="100"><span id="setLimitRelVal">100 ms</span></label>
+        <label><input type="checkbox" id="setReplayGain"> ReplayGain (level tracks by tag)</label>
+      </div>
+      <div class="set-block">
+        <h4>Output / Cue</h4>
+        <label>Headphone cue device <select id="cueDevice" class="mini-select"><option value="">Same as speakers</option></select></label>
+        <label>Cue volume <input type="range" id="setCueVol" min="0" max="1.5" step="0.05" value="1"></label>
+        <label><input type="checkbox" id="setSplit"> Split audio (master LEFT, cue RIGHT)</label>
+      </div>
+      <div class="set-block">
+        <h4>Mixing</h4>
+        <label><input type="checkbox" id="setKeepScreen"> Keep screen on</label>
+        <label>Theme <span id="themeDots2"></span></label>
+      </div>
+      <div class="set-block">
+        <h4>About</h4>
+        <p class="dim">DiscDj for Windows v1.0.0<br>Dual decks &middot; mixer &middot; sampler &middot; FX &middot; recording.<br>Your music never leaves this PC.</p>
+        <button id="btnResetData" class="tiny danger">RESET ALL DATA</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== SAMPLER DRAWER ======== -->
+<section id="samplerPanel" hidden>
+  <div class="sampler-head">
+    <h3>SAMPLER</h3>
+    <label class="mini-label">VOL <input type="range" id="samplerVol" min="0" max="1.5" step="0.01" value="0.9"></label>
+    <button id="btnSamplerStop" class="tiny">STOP ALL</button>
+    <span class="hc-hint">click pad to play &middot; right-click: load / record / mode / trim / clear &middot; keys 3-0</span>
+  </div>
+  <div id="pads"></div>
+  <div id="padTrim" hidden>
+    <span id="padTrimName"></span>
+    <label>START <input type="range" id="trimStart" min="0" max="1" step="0.005" value="0"></label>
+    <label>END <input type="range" id="trimEnd" min="0" max="1" step="0.005" value="1"></label>
+    <button id="trimClose" class="tiny">DONE</button>
+  </div>
+</section>
+
+<div id="contextMenu" hidden></div>
+<div id="toast" hidden></div>
+
+<script src="dsp.js"></script>
+<script src="engine.js"></script>
+<script src="deck.js"></script>
+<script src="sampler.js"></script>
+<script src="library.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
