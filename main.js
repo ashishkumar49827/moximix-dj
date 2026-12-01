@@ -12,6 +12,79 @@ const AUDIO_EXT = new Set(['.mp3', '.wav', '.ogg', '.oga', '.flac', '.m4a', '.aa
 let win = null;
 let psbId = null;
 
+// ---- Online music (YouTube Music via youtubei.js, ESM loaded dynamically) ----
+let ytm = null;
+async function backend() {
+  if (!ytm) ytm = await import('./src/ytm.js');
+  return ytm;
+}
+
+// Stream URL cache so decks load fast.
+const urlCache = new Map();
+const URL_TTL = 5 * 3600 * 1000;
+function cachedStream(id, quality = 'best') {
+  const key = id + quality;
+  const hit = urlCache.get(key);
+  if (hit && Date.now() - hit.t < URL_TTL) return hit.p;
+  const p = backend().then((b) => b.streamUrl(id, quality));
+  urlCache.set(key, { t: Date.now(), p });
+  p.catch(() => urlCache.delete(key));
+  return p;
+}
+
+// Local stream proxy: the renderer fetches http://127.0.0.1:PORT/s?id=... and this
+// pulls the real googlevideo URL with the right headers (UA, Origin/Referer, Range)
+// and adds CORS. Direct googlevideo loads from the app often 403 without this.
+const http = require('node:http');
+const { Readable } = require('node:stream');
+let proxyPort = 0;
+const WEB_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const UAS = {
+  ANDROID_VR: 'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+  IOS: 'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)',
+  ANDROID: 'com.google.android.youtube/19.44.38 (Linux; U; Android 11) gzip'
+};
+async function openUpstream(id, q, range) {
+  const excl = [];
+  const errs = [];
+  for (let n = 0; n < 5; n++) {
+    let info;
+    try { info = n === 0 ? await cachedStream(id, q) : await (await backend()).streamUrl(id, q, excl); }
+    catch (e) { errs.push(e.message); break; }
+    try {
+      const r = await fetch(info.url, { headers: { 'User-Agent': UAS[info.via] || WEB_UA, Range: range || 'bytes=0-', Origin: 'https://music.youtube.com', Referer: 'https://music.youtube.com/' } });
+      if (r.ok || r.status === 206) { if (n > 0) urlCache.set(id + q, { t: Date.now(), p: Promise.resolve(info) }); backend().then((b) => b.setPreferred && b.setPreferred(info.via)).catch(() => {}); return { r, info }; }
+      errs.push(info.via + ' HTTP ' + r.status);
+    } catch (e) { errs.push(info.via + ' ' + e.message); }
+    excl.push(info.via); urlCache.delete(id + q);
+  }
+  throw new Error(errs.join(' | ') || 'no source');
+}
+function startProxy() {
+  return new Promise((resolve) => {
+    const srv = http.createServer(async (req, res) => {
+      const u = new URL(req.url, 'http://x');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Headers', 'Range');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Content-Length');
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+      if (u.pathname !== '/s') { res.writeHead(404); return res.end(); }
+      const pid = u.searchParams.get('id');
+      try {
+        const { r } = await openUpstream(pid, u.searchParams.get('q') || 'best', req.headers.range);
+        const h = { 'Accept-Ranges': 'bytes', 'Content-Type': (r.headers.get('content-type') || 'audio/mp4') };
+        for (const k of ['content-length', 'content-range']) if (r.headers.get(k)) h[k] = r.headers.get(k);
+        res.writeHead(r.status, h);
+        const body = Readable.fromWeb(r.body);
+        res.on('close', () => body.destroy());
+        body.on('error', () => res.destroy());
+        body.pipe(res);
+      } catch (e) { res.writeHead(502); res.end(String(e.message)); }
+    });
+    srv.listen(0, '127.0.0.1', () => { proxyPort = srv.address().port; resolve(); });
+  });
+}
+
 const userDir = () => app.getPath('userData');
 const dbFile = () => path.join(userDir(), 'discdj-db.json');
 const artDir = () => path.join(userDir(), 'artwork');
@@ -112,7 +185,7 @@ function createWindow() {
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: '#0a0a10',
-    title: 'DiscDj',
+    title: 'Moximix DJ',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -128,6 +201,14 @@ function createWindow() {
 app.whenReady().then(async () => {
   await ensureDirs();
   registerMediaProtocol();
+  await startProxy();
+
+  ipcMain.handle('online-search', async (_e, query) => (await backend()).search(query));
+  ipcMain.handle('online-stream', async (_e, id) => {
+    // Resolve once now so failures surface here; the deck then downloads through the proxy.
+    await cachedStream(id, 'best');
+    return { url: `http://127.0.0.1:${proxyPort}/s?id=${encodeURIComponent(id)}&q=best` };
+  });
   // Let the renderer use media devices (for headphone cue output) and autoplay audio.
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(true));
 
@@ -184,6 +265,7 @@ app.whenReady().then(async () => {
     if (path.dirname(p) !== recDir()) return false;
     try { await fsp.unlink(p); return true; } catch { return false; }
   });
+  ipcMain.handle('online-prefetch', (_e, id) => { cachedStream(id, 'best').catch(() => {}); return true; });
   ipcMain.handle('keep-screen-on', (_e, on) => {
     if (on && psbId === null) psbId = powerSaveBlocker.start('prevent-display-sleep');
     if (!on && psbId !== null) { powerSaveBlocker.stop(psbId); psbId = null; }

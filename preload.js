@@ -13,5 +13,8 @@ contextBridge.exposeInMainWorld('api', {
   listRecordings: () => ipcRenderer.invoke('list-recordings'),
   deleteRecording: (p) => ipcRenderer.invoke('delete-recording', p),
   keepScreenOn: (on) => ipcRenderer.invoke('keep-screen-on', on),
+  onlineSearch: (q) => ipcRenderer.invoke('online-search', q),
+  onlineStream: (id) => ipcRenderer.invoke('online-stream', id),
+  onlinePrefetch: (id) => ipcRenderer.invoke('online-prefetch', id),
   onScanProgress: (cb) => ipcRenderer.on('scan-progress', (_e, d) => cb(d))
 });

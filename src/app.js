@@ -315,7 +315,13 @@ async function loadToDeck(view, track, autoplay) {
   d.loading = true;
   view.syncState();
   try {
-    const res = await fetch(rel(track.path));
+    let fetchUrl = rel(track.path);
+    if (track.path.startsWith('yt:')) {
+      toast('Downloading ' + track.title + ' ...', 8000);
+      const s = await window.api.onlineStream(track.path.slice(3));
+      fetchUrl = s.url;
+    }
+    const res = await fetch(fetchUrl);
     if (!res.ok) throw new Error('read failed');
     const ab = await res.arrayBuffer();
     const bpm = await d.load(track, ab);
@@ -782,6 +788,85 @@ function trackMenu(e, track, view) {
   showMenu(e.clientX, e.clientY, items);
 }
 
+// ---------- online music ----------
+const onlineState = { query: '', results: [], searching: false };
+
+function onlineTrack(item) {
+  // Persist an online result as a library track keyed by yt:<videoId>.
+  const p = 'yt:' + item.id;
+  if (!library.db.tracks[p]) {
+    library.db.tracks[p] = {
+      path: p, ytId: item.id, source: 'online', title: item.title, artist: item.artist || 'Unknown Artist',
+      album: item.album || '', genre: '', year: 0, trackNo: 0, duration: item.duration || 0,
+      bpm: 0, key: '', rating: 0, plays: 0, addedAt: Date.now(), scanned: true
+    };
+    library.save(false);
+  }
+  return library.db.tracks[p];
+}
+
+async function runOnlineSearch() {
+  const q = $('#searchBox').value.trim();
+  if (!q || onlineState.searching) return;
+  onlineState.query = q;
+  onlineState.searching = true;
+  renderBrowser();
+  try {
+    onlineState.results = await window.api.onlineSearch(q);
+    onlineState.results.forEach((r) => window.api.onlinePrefetch(r.id));
+  } catch (e) {
+    console.warn(e);
+    onlineState.results = [];
+    toast('Online search failed - check internet connection');
+  }
+  onlineState.searching = false;
+  renderBrowser();
+}
+
+function onlineResultsTable() {
+  const wrap = document.createElement('div');
+  wrap.style.padding = '10px 12px';
+  const head = document.createElement('div');
+  head.style.cssText = 'display:flex;align-items:center;gap:10px;padding:4px 2px 10px';
+  head.innerHTML = '<span style="font-size:16px">&#9729;</span><b>YouTube Music</b><span class="dim">type in the search box and press Enter</span>';
+  wrap.appendChild(head);
+  if (onlineState.searching) {
+    const s = document.createElement('p');
+    s.className = 'dim';
+    s.textContent = 'Searching...';
+    wrap.appendChild(s);
+    return wrap;
+  }
+  if (!onlineState.results.length) {
+    const p = document.createElement('p');
+    p.className = 'dim';
+    p.textContent = onlineState.query ? 'No results for "' + onlineState.query + '".' : 'Search any song online - results load straight onto the decks, no local files needed.';
+    wrap.appendChild(p);
+    return wrap;
+  }
+  const table = document.createElement('table');
+  table.className = 'tracks';
+  table.innerHTML = '<thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Time</th><th>Load</th></tr></thead>';
+  const tb = document.createElement('tbody');
+  onlineState.results.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    [i + 1, r.title, r.artist, fmtTime(r.duration)].forEach((c) => { const td = document.createElement('td'); td.textContent = c == null ? '' : c; tr.appendChild(td); });
+    const loadTd = document.createElement('td');
+    const a = document.createElement('button'); a.className = 'loadbtn a'; a.textContent = 'A'; a.title = 'Load on Deck A';
+    a.addEventListener('click', (e) => { e.stopPropagation(); loadToDeck(viewA, onlineTrack(r)); });
+    const b = document.createElement('button'); b.className = 'loadbtn b'; b.textContent = 'B'; b.title = 'Load on Deck B';
+    b.addEventListener('click', (e) => { e.stopPropagation(); loadToDeck(viewB, onlineTrack(r)); });
+    loadTd.append(a, ' ', b);
+    tr.appendChild(loadTd);
+    tr.addEventListener('dblclick', () => loadToDeck(lastDeckView, onlineTrack(r)));
+    tr.addEventListener('contextmenu', (e) => { e.preventDefault(); trackMenu(e, onlineTrack(r), 'online'); });
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+  wrap.appendChild(table);
+  return wrap;
+}
+
 // ---------- browser ----------
 const browserState = { cat: 'all', sort: 'title', reverse: false, search: '', groupValue: null, folderPrefix: null, playlistId: null };
 let currentList = [];
@@ -798,6 +883,9 @@ $$('#libSide .side-cat').forEach((t) => t.addEventListener('click', () => {
   renderBrowser();
 }));
 $('#searchBox').addEventListener('input', (e) => { browserState.search = e.target.value; renderBrowserSoft(); });
+$('#searchBox').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && browserState.cat === 'online') { e.preventDefault(); runOnlineSearch(); }
+});
 $('#sortSel').addEventListener('change', (e) => { browserState.sort = e.target.value; renderBrowser(); });
 $('#btnReverse').addEventListener('click', () => { browserState.reverse = !browserState.reverse; $('#btnReverse').classList.toggle('on', browserState.reverse); renderBrowser(); });
 $('#btnAddFolder').addEventListener('click', async () => { if (await library.addFolders()) rescan(); });
@@ -966,6 +1054,8 @@ function renderBrowser() {
     }
     host.appendChild(crumb('folders / ' + st.folderPrefix, () => { st.folderPrefix = null; renderBrowser(); }));
     host.appendChild(trackTable(applyView(library.tracks.filter((t) => t.path.startsWith(st.folderPrefix))), 'songs'));
+  } else if (st.cat === 'online') {
+    host.appendChild(onlineResultsTable());
   } else if (st.cat === 'queue') {
     const bar = document.createElement('div');
     bar.style.padding = '8px';

@@ -51,6 +51,11 @@ Grab the latest build from
 - Optional auto-stop after N minutes
 - Mixes land in `Music\DiscDj Recordings`; play, locate or delete them in-app
 
+### Online music
+- Search YouTube Music from the Online Music section (search box + Enter), no local files needed
+- Results load straight onto a deck: the track is downloaded and cached for full waveform, scratch, loops, BPM and key analysis
+- Loaded online songs stay in your library, playlists, queue, favorites and history
+
 ### Library
 - Scans your folders (MP3, M4A/AAC, FLAC, OGG, WAV, ...)
 - Reads tags and album art; search, sort, reverse
