@@ -315,15 +315,41 @@ async function loadToDeck(view, track, autoplay) {
   d.loading = true;
   view.syncState();
   try {
-    let fetchUrl = rel(track.path);
+    let ab;
     if (track.path.startsWith('yt:')) {
-      toast('Downloading ' + track.title + ' ...', 8000);
-      const s = await window.api.onlineStream(track.path.slice(3));
-      fetchUrl = s.url;
+      const id = track.path.slice(3);
+      const cached = await window.api.onlineCachePath(id);
+      if (cached) {
+        const res = await fetch(rel(cached));
+        if (!res.ok) throw new Error('read failed');
+        ab = await res.arrayBuffer();
+      } else {
+        const s = await window.api.onlineStream(id);
+        const res = await fetch(s.url);
+        if (!res.ok) throw new Error('read failed');
+        // Download with a live % on the deck LCD, then keep it in the disk cache.
+        const total = parseInt(res.headers.get('content-length') || '0', 10);
+        const chunks = [];
+        let got = 0;
+        const reader = res.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          got += value.length;
+          if (total) $('.lcd-title', view.root).textContent = 'Downloading ' + Math.round((got / total) * 100) + '% - ' + track.title;
+        }
+        const buf = new Uint8Array(got);
+        let off = 0;
+        for (const c of chunks) { buf.set(c, off); off += c.length; }
+        ab = buf.buffer;
+        window.api.onlineCacheSave(id, ab.slice(0)).catch(() => {});
+      }
+    } else {
+      const res = await fetch(rel(track.path));
+      if (!res.ok) throw new Error('read failed');
+      ab = await res.arrayBuffer();
     }
-    const res = await fetch(fetchUrl);
-    if (!res.ok) throw new Error('read failed');
-    const ab = await res.arrayBuffer();
     const bpm = await d.load(track, ab);
     library.addHistory(track.path);
     if (bpm && !track.bpm) { track.bpm = bpm; library.save(false); }
@@ -813,7 +839,9 @@ async function runOnlineSearch() {
   renderBrowser();
   try {
     onlineState.results = await window.api.onlineSearch(q);
-    onlineState.results.forEach((r) => window.api.onlinePrefetch(r.id));
+    // Speed: fully download the top 3 in the background; resolve URLs for the rest.
+    onlineState.results.slice(0, 3).forEach((r) => prefetchOnline(r.id));
+    onlineState.results.slice(3).forEach((r) => window.api.onlinePrefetch(r.id));
   } catch (e) {
     console.warn(e);
     onlineState.results = [];
@@ -865,6 +893,18 @@ function onlineResultsTable() {
   table.appendChild(tb);
   wrap.appendChild(table);
   return wrap;
+}
+
+// Background full-download of one online track into the disk cache.
+async function prefetchOnline(id) {
+  try {
+    if (await window.api.onlineCachePath(id)) return;
+    const s = await window.api.onlineStream(id);
+    const res = await fetch(s.url);
+    if (!res.ok) return;
+    const ab = await res.arrayBuffer();
+    await window.api.onlineCacheSave(id, ab);
+  } catch { /* prefetch is best-effort */ }
 }
 
 // ---------- browser ----------
@@ -1145,6 +1185,8 @@ engine.onLevel = ({ master }) => drawVu($('#vuMaster'), master);
   renderBrowser();
   renderMp();
   frame();
+  // Warm the online cache for tracks already in the queue from last session.
+  [...library.db.queue].filter((p) => p.startsWith('yt:')).slice(0, 3).forEach((p) => prefetchOnline(p.slice(3)));
   if (!Object.keys(library.db.tracks).length) {
     toast('Scanning your Music folder...');
     rescan();

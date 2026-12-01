@@ -16,5 +16,7 @@ contextBridge.exposeInMainWorld('api', {
   onlineSearch: (q) => ipcRenderer.invoke('online-search', q),
   onlineStream: (id) => ipcRenderer.invoke('online-stream', id),
   onlinePrefetch: (id) => ipcRenderer.invoke('online-prefetch', id),
+  onlineCachePath: (id) => ipcRenderer.invoke('online-cache-path', id),
+  onlineCacheSave: (id, buf) => ipcRenderer.invoke('online-cache-save', id, buf),
   onScanProgress: (cb) => ipcRenderer.on('scan-progress', (_e, d) => cb(d))
 });

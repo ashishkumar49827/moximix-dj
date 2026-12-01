@@ -89,10 +89,24 @@ const userDir = () => app.getPath('userData');
 const dbFile = () => path.join(userDir(), 'discdj-db.json');
 const artDir = () => path.join(userDir(), 'artwork');
 const recDir = () => path.join(app.getPath('music'), 'DiscDj Recordings');
+const cacheDir = () => path.join(userDir(), 'online-cache');
 
 async function ensureDirs() {
   await fsp.mkdir(artDir(), { recursive: true });
   await fsp.mkdir(recDir(), { recursive: true });
+  await fsp.mkdir(cacheDir(), { recursive: true });
+}
+
+// Online track disk cache: a song that was downloaded once loads instantly next time.
+const cacheFile = (id) => path.join(cacheDir(), String(id).replace(/[^\w-]/g, '') + '.m4a');
+async function pruneCache() {
+  try {
+    const ents = (await fsp.readdir(cacheDir())).filter((f) => f.endsWith('.m4a'));
+    if (ents.length <= 60) return;
+    const stats = await Promise.all(ents.map(async (f) => ({ f, m: (await fsp.stat(path.join(cacheDir(), f))).mtimeMs })));
+    stats.sort((a, b) => b.m - a.m);
+    for (const old of stats.slice(60)) await fsp.unlink(path.join(cacheDir(), old.f)).catch(() => {});
+  } catch { /* ignore */ }
 }
 
 // media://local/<url-encoded absolute path> streams local audio to the renderer,
@@ -266,6 +280,18 @@ app.whenReady().then(async () => {
     try { await fsp.unlink(p); return true; } catch { return false; }
   });
   ipcMain.handle('online-prefetch', (_e, id) => { cachedStream(id, 'best').catch(() => {}); return true; });
+  ipcMain.handle('online-cache-path', async (_e, id) => {
+    const p = cacheFile(id);
+    try { await fsp.access(p); return p; } catch { return null; }
+  });
+  ipcMain.handle('online-cache-save', async (_e, id, buf) => {
+    const p = cacheFile(id);
+    const tmp = p + '.tmp';
+    await fsp.writeFile(tmp, Buffer.from(buf));
+    await fsp.rename(tmp, p);
+    pruneCache();
+    return p;
+  });
   ipcMain.handle('keep-screen-on', (_e, on) => {
     if (on && psbId === null) psbId = powerSaveBlocker.start('prevent-display-sleep');
     if (!on && psbId !== null) { powerSaveBlocker.stop(psbId); psbId = null; }
