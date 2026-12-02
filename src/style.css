@@ -28,7 +28,7 @@ button { font-family:inherit; cursor:pointer; }
 
 /* ---------- views ---------- */
 .view { position:absolute; left:0; top:0; width:1280px; height:720px; }
-.overlay-view { top:48px; height:672px; background:rgba(7,7,9,.97); z-index:40;
+.overlay-view { top:48px; height:672px; background:#0b0b0d; z-index:40;
   overflow:auto; padding:14px; }
 .overlay-view .panel { background:#151517; border:1px solid #2c2c30; border-radius:8px;
   padding:14px 16px; max-width:1060px; }
@@ -178,6 +178,9 @@ input.pitch::-webkit-slider-thumb { -webkit-appearance:none; width:40px; height:
 #libSide { position:static; }
 .side-cat { position:absolute; left:7px; width:182px; height:27px; background:transparent;
   border:none; text-align:left; padding-left:30px; color:#e8e8e8; font-size:11.5px; font-weight:700; }
+.side-cat:nth-of-type(1) { top:538px; } .side-cat:nth-of-type(2) { top:566px; }
+.side-cat:nth-of-type(3) { top:594px; } .side-cat:nth-of-type(4) { top:622px; }
+.side-cat:nth-of-type(5) { top:650px; } .side-cat:nth-of-type(6) { top:676px; }
 .side-cat:hover { background:rgba(255,255,255,.08); }
 .side-cat.active { background:#d95b06; color:#fff; }
 .cat-extra { display:none; }
@@ -231,6 +234,7 @@ input.pitch::-webkit-slider-thumb { -webkit-appearance:none; width:40px; height:
 #librow.full .side-cat:nth-of-type(1) { top:8px; }  #librow.full .side-cat:nth-of-type(2) { top:36px; }
 #librow.full .side-cat:nth-of-type(3) { top:64px; } #librow.full .side-cat:nth-of-type(4) { top:92px; }
 #librow.full .side-cat:nth-of-type(5) { top:120px; } #librow.full .side-cat:nth-of-type(6) { top:148px; }
+#folderList li button { margin-left:8px; }
 #librow.full #searchFloat { left:196px; top:6px; width:1040px; }
 #librow.full .libHeader { display:block; position:absolute; left:196px; top:38px; width:1040px;
   height:26px; background:#0c0c0e; border-bottom:1px solid #ff7a1a; }
