@@ -404,16 +404,17 @@ function playNextTrack(deck) {
   loadToDeck(deck.side === 'A' ? viewA : viewB, next, true);
 }
 $('#mxPlay').addEventListener('click', () => focusedDeck().togglePlay());
-$('#mxPrev').addEventListener('click', () => {
-  const d = focusedDeck();
-  if (d.position() > 3) d.seek(0);
-  else {
-    const list = currentList.length ? currentList : library.sort(library.tracks, 'title', false);
-    const idx = list.findIndex((t) => deckPath(d) === t.path);
-    const prev = list[idx - 1];
-    if (prev) loadToDeck(lastDeckView, prev, true);
-  }
+// Center |< button = CUE: playing -> stop and return to cue point; paused -> hold to preview.
+const mxPrevBtn = $('#mxPrev');
+mxPrevBtn.title = 'Cue (hold to preview)';
+mxPrevBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  mxPrevBtn.classList.add('on');
+  focusedDeck().cuePress();
 });
+const mxPrevOff = () => { mxPrevBtn.classList.remove('on'); focusedDeck().cueRelease(); };
+mxPrevBtn.addEventListener('pointerup', mxPrevOff);
+mxPrevBtn.addEventListener('pointerleave', mxPrevOff);
 $('#mxNext').addEventListener('click', () => playNextTrack(focusedDeck()));
 $('#mpPlay').addEventListener('click', () => focusedDeck().togglePlay());
 $('#mpPrev').addEventListener('click', () => focusedDeck().seek(0));

@@ -13,7 +13,7 @@ button { font-family:inherit; cursor:pointer; }
 .ghost:focus-visible { outline:1px dashed rgba(255,140,0,.6); }
 
 /* ---------- top bar ---------- */
-#topbar { position:absolute; left:0; top:0; width:1280px; height:48px; }
+#topbar { position:absolute; left:0; top:0; width:1280px; height:48px; z-index:50; }
 .logo { position:absolute; left:52px; top:7px; font-size:23px; font-weight:900; font-style:italic;
   color:#fff; letter-spacing:.5px; text-shadow:0 1px 3px #000; }
 .logo span { color:#ff7a1a; }
