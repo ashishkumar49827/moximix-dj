@@ -3,21 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' media: blob: data:; media-src 'self' media: blob:; img-src 'self' media: data: blob:; style-src 'self' 'unsafe-inline'">
-<title>DiscDj</title>
+<title>Moximix DJ</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-theme="orange">
 
+<div id="stage">
+
 <!-- ======== TOP BAR ======== -->
 <header id="topbar">
   <div class="logo-badge">&#127911;</div>
-  <div class="logo">Disc<span>Dj</span></div>
+  <div class="logo">Moximix <span>DJ</span></div>
   <nav id="viewTabs">
-    <button class="vtab active" data-view="mixer">&#119070; MIXER</button>
-    <button class="vtab" data-view="library">&#127925; LIBRARY</button>
-    <button class="vtab" data-view="effects">&#9733; EFFECTS</button>
-    <button class="vtab" data-view="record">&#9679; RECORD</button>
-    <button class="vtab" data-view="settings">&#9881; SETTINGS</button>
+    <button class="vtab active" data-view="mixer" style="left:383px;width:110px">MIXER</button>
+    <button class="vtab" data-view="library" style="left:493px;width:159px">&#9835; LIBRARY</button>
+    <button class="vtab" data-view="effects" style="left:652px;width:149px">&#9733; EFFECTS</button>
+    <button class="vtab" data-view="record" style="left:801px;width:84px">&#9679; RECORD</button>
+    <button class="vtab" data-view="settings" style="left:885px;width:95px">&#9881; SETTINGS</button>
   </nav>
   <div class="top-spacer"></div>
   <button id="btnRec" class="rec-btn" title="Record the mix"></button>
@@ -40,93 +42,88 @@
       </div>
       <canvas class="wave-overview"></canvas>
       <div class="loop-row">
-        <span class="loop-io"><button class="loop-in">IN</button><button class="loop-out">OUT</button></span>
+        <span class="loop-io"><button class="loop-in ghost" title="Loop in">IN</button><button class="loop-out ghost" title="Loop out">OUT</button></span>
         <span class="loop-sizes">
-          <button class="beatloop" data-beats="8">8</button><button class="beatloop" data-beats="4">4</button>
-          <button class="beatloop" data-beats="2">2</button><button class="beatloop hot" data-beats="1">1</button>
-          <button class="beatloop" data-beats="2">2</button><button class="beatloop" data-beats="4">4</button>
-          <button class="beatloop" data-beats="8">8</button><button class="beatloop" data-beats="16">16</button>
+          <button class="beatloop ghost" data-beats="8">8</button><button class="beatloop ghost" data-beats="4">4</button>
+          <button class="beatloop ghost" data-beats="2">2</button><button class="beatloop hot ghost" data-beats="1">1</button>
+          <button class="beatloop ghost" data-beats="2">2</button><button class="beatloop ghost" data-beats="4">4</button>
+          <button class="beatloop ghost" data-beats="8">8</button><button class="beatloop ghost" data-beats="16">16</button>
         </span>
       </div>
-      <div class="deck-body">
-        <div class="deck-side">
-          <button class="side-btn reloop" title="Reloop / exit loop">RELOOP<br>/ EXIT</button>
-          <div class="side-group">
-            <span class="side-label">Pitch Bend</span>
-            <div class="pb-row"><button class="round-sm bendminus">&minus;</button><button class="round-sm bendplus">+</button></div>
-          </div>
-          <button class="side-btn keylock" title="Key lock - comes in a later update">KEY LOCK</button>
-          <button class="side-btn fxbtn" title="Deck effect on/off">FX</button>
-          <button class="side-btn samplerbtn" title="Open the sampler">SAMPLER</button>
+      <div class="deck-side">
+        <button class="side-btn reloop ghost" title="Reloop / exit loop">RELOOP</button>
+        <div class="side-group">
+          <span class="side-label">Pitch Bend</span>
+          <div class="pb-row"><button class="round-sm bendminus ghost" title="Pitch bend down">&minus;</button><button class="round-sm bendplus ghost" title="Pitch bend up">+</button></div>
         </div>
-        <div class="platter" title="Jog wheel - drag to scratch">
-          <div class="platter-disc"><div class="platter-dots"></div><div class="platter-logo">dj</div></div>
+        <button class="side-btn keylock ghost" title="Key lock - comes in a later update">KEY LOCK</button>
+        <button class="side-btn fxbtn ghost" title="Deck effect on/off">FX</button>
+        <button class="side-btn samplerbtn ghost" title="Open the sampler">SAMPLER</button>
+      </div>
+      <div class="platter" title="Jog wheel - drag to scratch">
+        <div class="platter-disc"><div class="platter-dots"></div><div class="platter-logo">dj</div></div>
+      </div>
+      <div class="tempo-col">
+        <span class="tempo-max">+<span class="range-pct">8</span>%</span>
+        <div class="tempo-slider-wrap">
+          <div class="tempo-scale"></div>
+          <input type="range" class="pitch vfader" min="-1" max="1" step="0.0005" value="0">
+          <div class="tempo-thumb"></div>
         </div>
-        <div class="tempo-col">
-          <span class="tempo-max">+<span class="range-pct">8</span>%</span>
-          <div class="tempo-slider-wrap">
-            <div class="tempo-scale"></div>
-            <input type="range" class="pitch vfader" min="-1" max="1" step="0.0005" value="0">
-            <div class="tempo-thumb"></div>
-          </div>
-          <span class="tempo-min">-<span class="range-pct2">8</span>%</span>
-          <span class="tempo-label">TEMPO</span>
-          <span class="pitch-val">+0.0%</span>
-        </div>
+        <span class="tempo-min">-<span class="range-pct2">8</span>%</span>
+        <span class="tempo-label">TEMPO</span>
+        <span class="pitch-val">+0.0%</span>
       </div>
       <div class="deck-bottom">
         <button class="deck-transport cue" title="Cue (hold to preview)">CUE</button>
         <button class="deck-transport play" title="Play / pause">&#9658;</button>
-        <div class="top-spacer"></div>
-        <button class="sync-btn sync">SYNC</button>
+        <button class="sync-btn sync ghost">SYNC</button>
         <button class="round-sm brake" title="Brake / spin-up">&#10227;</button>
-        <button class="round-sm rev" title="Reverse">REV</button>
+        <button class="round-sm rev ghost" title="Reverse">REV</button>
         <button class="round-sm cuebtn" title="Headphone cue">&#127911;</button>
         <button class="round-sm unload" title="Eject">&#9167;</button>
       </div>
-      <div class="deck-load-hint">drop a track here</div>
+      <div class="deck-load-hint"></div>
     </section>
 
     <!-- CENTER MIXER -->
     <section id="mixer">
       <div class="mixer-top">
-        <button class="round-btn" id="mxLibrary" title="Library">&#9776;</button>
-        <button class="round-btn" id="mxEffects" title="Equalizer">&#185;</button>
-        <button class="round-btn" id="mxRecord" title="Recordings">&#127925;</button>
+        <button class="round-btn ghost" id="mxLibrary" title="Library"></button>
+        <button class="round-btn ghost" id="mxEffects" title="Equalizer"></button>
+        <button class="round-btn ghost" id="mxRecord" title="Recordings"></button>
       </div>
       <div class="mixer-knobs">
         <div class="mk-col" data-deck="A">
-          <div class="knob" data-param="gain" data-min="-24" data-max="12" data-value="0"><div class="knob-dial"></div><label>GAIN</label></div>
-          <div class="knob" data-param="high" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>TREBLE</label></div>
-          <div class="knob" data-param="mid" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>MID</label></div>
-          <div class="knob" data-param="low" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>BASS</label></div>
-          <div class="knob" data-param="filter" data-min="-1" data-max="1" data-value="0"><div class="knob-dial"></div><label>FILTER</label></div>
+          <div class="knob" data-param="high" data-min="-26" data-max="10" data-value="0" style="left:504px;top:133px"><div class="knob-dial"></div><label>TREBLE</label></div>
+          <div class="knob" data-param="mid" data-min="-26" data-max="10" data-value="0" style="left:504px;top:198px"><div class="knob-dial"></div><label>MID</label></div>
+          <div class="knob" data-param="low" data-min="-26" data-max="10" data-value="0" style="left:504px;top:253px"><div class="knob-dial"></div><label>BASS</label></div>
+          <div class="knob" data-param="filter" data-min="-1" data-max="1" data-value="0" style="left:504px;top:308px"><div class="knob-dial"></div><label>FILTER</label></div>
         </div>
         <div class="mk-center">
+          <div class="gain-row">
+            <div class="knob" data-deck="A" data-param="gain" data-min="-24" data-max="12" data-value="0" style="left:579px;top:133px"><div class="knob-dial"></div><label>GAIN</label></div>
+            <div class="knob" data-deck="B" data-param="gain" data-min="-24" data-max="12" data-value="0" style="left:644px;top:133px"><div class="knob-dial"></div><label>GAIN</label></div>
+          </div>
           <div class="vu-stack">
-            <canvas class="vu" id="vuA"></canvas>
-            <canvas class="vu" id="vuMaster"></canvas>
-            <canvas class="vu" id="vuB"></canvas>
+            <canvas class="vu" id="vuA" style="left:604px;top:202px;width:13px;height:86px"></canvas>
+            <input type="range" class="vfader" id="masterVol" min="0" max="1.2" step="0.005" value="1" title="Master volume" style="left:631px;top:200px;width:20px;height:90px">
+            <canvas class="vu" id="vuB" style="left:661px;top:202px;width:13px;height:86px"></canvas>
           </div>
           <span class="vu-label">VOLUME</span>
-          <div class="mini-faders">
-            <input type="range" class="vfader" id="faderA" min="0" max="1" step="0.005" value="1" title="Deck A volume">
-            <input type="range" class="vfader" id="masterVol" min="0" max="1.2" step="0.005" value="1" title="Master volume">
-            <input type="range" class="vfader" id="faderB" min="0" max="1" step="0.005" value="1" title="Deck B volume">
-          </div>
+          <canvas class="vu hidden-vu" id="vuMaster"></canvas>
         </div>
         <div class="mk-col" data-deck="B">
-          <div class="knob" data-param="gain" data-min="-24" data-max="12" data-value="0"><div class="knob-dial"></div><label>GAIN</label></div>
-          <div class="knob" data-param="high" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>TREBLE</label></div>
-          <div class="knob" data-param="mid" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>MID</label></div>
-          <div class="knob" data-param="low" data-min="-26" data-max="10" data-value="0"><div class="knob-dial"></div><label>BASS</label></div>
-          <div class="knob" data-param="filter" data-min="-1" data-max="1" data-value="0"><div class="knob-dial"></div><label>FILTER</label></div>
+          <div class="knob" data-param="high" data-min="-26" data-max="10" data-value="0" style="left:709px;top:133px"><div class="knob-dial"></div><label>TREBLE</label></div>
+          <div class="knob" data-param="mid" data-min="-26" data-max="10" data-value="0" style="left:709px;top:198px"><div class="knob-dial"></div><label>MID</label></div>
+          <div class="knob" data-param="low" data-min="-26" data-max="10" data-value="0" style="left:709px;top:253px"><div class="knob-dial"></div><label>BASS</label></div>
+          <div class="knob" data-param="filter" data-min="-1" data-max="1" data-value="0" style="left:709px;top:308px"><div class="knob-dial"></div><label>FILTER</label></div>
         </div>
       </div>
       <div class="mixer-transport">
-        <button class="round-btn big-round" id="mxPrev" title="Restart / previous">&#9198;</button>
-        <button class="round-btn big-round play-round" id="mxPlay" title="Play / pause (focused deck)">&#9658;</button>
-        <button class="round-btn big-round" id="mxNext" title="Next track">&#9197;</button>
+        <button class="round-btn big-round ghost" id="mxPrev" title="Restart / previous" style="left:505px;top:383px;width:62px;height:64px"></button>
+        <button class="round-btn big-round play-round ghost" id="mxPlay" title="Play / pause (focused deck)" style="left:598px;top:374px;width:84px;height:88px"></button>
+        <button class="round-btn big-round ghost" id="mxNext" title="Next track" style="left:705px;top:383px;width:66px;height:64px"></button>
       </div>
       <div class="xfader-wrap">
         <span class="xf-label">&#9664; A</span>
@@ -137,8 +134,8 @@
         <option value="smooth">SMOOTH</option><option value="linear">LINEAR</option><option value="cut">CUT</option>
       </select>
       <div class="autofade-row">
-        <button class="round-sm" id="btnCueMaster" title="Cue master volume">&#127911;</button>
-        <label class="af-label"><input type="checkbox" id="chkAutofade"> AUTO FADE</label>
+        <button class="round-sm ghost" id="btnCueMaster" title="Cue master volume" style="left:498px;top:500px;width:36px;height:38px"></button>
+        <label class="af-label"><input type="checkbox" id="chkAutofade" checked> AUTO FADE</label>
         <select id="autofadeSecs" class="mini-select">
           <option value="2">2s</option><option value="5" selected>5s</option><option value="10">10s</option><option value="15">15s</option>
         </select>
@@ -152,53 +149,53 @@
   <!-- LIBRARY ROW -->
   <div id="librow">
     <aside id="libSide">
-      <button class="side-cat active" data-cat="all">&#127925; All Music (<span id="allCount">0</span>)</button>
-      <button class="side-cat" data-cat="playlists">&#9776; Playlists</button>
-      <button class="side-cat" data-cat="favorites">&#9733; My Favorites</button>
-      <button class="side-cat" data-cat="recent">&#128337; Recently Played</button>
-      <button class="side-cat" data-cat="most">&#20070; Most Played</button>
-      <button class="side-cat" data-cat="recordings">&#9679; Recorded Mixes</button>
-      <button class="side-cat" data-cat="folders">&#128193; Folders</button>
-      <button class="side-cat" data-cat="queue">&#10148; Queue</button>
-      <button class="side-cat" data-cat="online">&#9729; Online Music</button>
+      <button class="side-cat active" data-cat="all" style="top:538px">&#127925; All Music (<span id="allCount">0</span>)</button>
+      <button class="side-cat" data-cat="playlists" style="top:566px">&#9776; Playlists</button>
+      <button class="side-cat" data-cat="favorites" style="top:594px">&#9733; My Favorites</button>
+      <button class="side-cat" data-cat="recent" style="top:622px">&#128337; Recently Played</button>
+      <button class="side-cat" data-cat="most" style="top:650px">&#128202; Most Played</button>
+      <button class="side-cat" data-cat="recordings" style="top:676px">&#9679; Recorded Mixes</button>
+      <button class="side-cat cat-extra" data-cat="folders" style="top:704px">&#128193; Folders</button>
+      <button class="side-cat cat-extra" data-cat="queue" style="top:732px">&#10148; Queue</button>
     </aside>
     <div id="libMain">
+      <div id="searchFloat" hidden>
+        <input id="searchBox" type="search" placeholder="Search local + online (Enter)..." autocomplete="off">
+      </div>
       <div id="browserTools">
-        <input id="searchBox" type="search" placeholder="Search...">
-        <select id="sortSel" class="mini-select">
+        <select id="sortSel" class="mini-select" title="Sort">
           <option value="title">Title</option><option value="artist">Artist</option><option value="album">Album</option>
           <option value="bpm">BPM</option><option value="plays">Most played</option><option value="leastPlayed">Least played</option>
           <option value="recentlyPlayed">Recently played</option><option value="recentlyAdded">Recently added</option>
           <option value="topRated">Top rated</option>
         </select>
-        <button id="btnReverse" class="tiny" title="Reverse order">&#8645;</button>
-        <button id="btnPlayAll" class="tiny">PLAY ALL</button>
-        <button id="btnShuffleAll" class="tiny">SHUFFLE ALL</button>
-        <div class="top-spacer"></div>
         <span id="libStats">0 songs</span>
-        <button id="btnAddFiles" class="tiny">+ FILES</button>
-        <button id="btnAddFolder" class="tiny">+ FOLDER</button>
-        <button id="btnRescan" class="tiny">RESCAN</button>
+        <button id="btnAddFolder" class="tiny" title="Add a music folder">+ FOLDER</button>
+        <button id="btnRescan" class="tiny" title="Rescan folders">RESCAN</button>
+      </div>
+      <div class="libHeader" aria-hidden="true">
+        <span style="left:12px">#</span><span style="left:60px">Title</span><span style="left:300px">Artist</span>
+        <span style="left:500px">BPM</span><span style="left:590px">Time</span><span style="left:690px">Key</span><span style="left:760px">Genre</span>
       </div>
       <div id="browserContent"></div>
     </div>
     <aside id="miniPlayer">
-      <div class="mp-art"><div class="mp-bars" id="mpBars"></div><span class="mp-note">&#127925;</span></div>
+      <div class="mp-art"><div class="mp-bars" id="mpBars"></div><img class="mp-note-img" src="assets/note.png" alt=""><span class="mp-note">&#127925;</span></div>
       <div class="mp-title" id="mpTitle">-</div>
       <div class="mp-controls">
-        <button class="round-sm" id="mpPrev">&#9198;</button>
-        <button class="round-sm play-sm" id="mpPlay">&#9658;</button>
-        <button class="round-sm" id="mpNext">&#9197;</button>
+        <button class="round-sm ghost" id="mpPrev" style="left:1072px;top:661px;width:56px;height:52px" title="Previous"></button>
+        <button class="round-sm play-sm ghost" id="mpPlay" style="left:1140px;top:660px;width:62px;height:54px" title="Play / pause"></button>
+        <button class="round-sm ghost" id="mpNext" style="left:1216px;top:661px;width:56px;height:52px" title="Next"></button>
       </div>
     </aside>
   </div>
 </main>
 
 <!-- ======== LIBRARY VIEW (maximized browser) ======== -->
-<section id="view-library" class="view" hidden></section>
+<section id="view-library" class="view overlay-view" hidden></section>
 
 <!-- ======== EFFECTS VIEW ======== -->
-<section id="view-effects" class="view" hidden>
+<section id="view-effects" class="view overlay-view" hidden>
   <div class="panel">
     <h3>10-Band Equalizer <span class="dim">(master output)</span></h3>
     <div class="eq-head">
@@ -217,7 +214,7 @@
 </section>
 
 <!-- ======== RECORD VIEW ======== -->
-<section id="view-record" class="view" hidden>
+<section id="view-record" class="view overlay-view" hidden>
   <div class="panel">
     <h3>Record the mix</h3>
     <div class="rec-row">
@@ -233,7 +230,7 @@
 </section>
 
 <!-- ======== SETTINGS VIEW ======== -->
-<section id="view-settings" class="view" hidden>
+<section id="view-settings" class="view overlay-view" hidden>
   <div class="panel">
     <h3>Settings</h3>
     <div class="set-grid">
@@ -265,7 +262,7 @@
       </div>
       <div class="set-block">
         <h4>About</h4>
-        <p class="dim">DiscDj for Windows v1.0.0<br>Dual decks &middot; mixer &middot; sampler &middot; FX &middot; recording.<br>Your music never leaves this PC.</p>
+        <p class="dim">Moximix DJ v1.0.0<br>Dual decks &middot; mixer &middot; sampler &middot; FX &middot; recording.<br>Your music never leaves this PC.</p>
         <button id="btnResetData" class="tiny danger">RESET ALL DATA</button>
       </div>
     </div>
@@ -291,6 +288,8 @@
 
 <div id="contextMenu" hidden></div>
 <div id="toast" hidden></div>
+
+</div><!-- /stage -->
 
 <script src="dsp.js"></script>
 <script src="engine.js"></script>

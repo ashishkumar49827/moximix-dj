@@ -39,7 +39,11 @@ function makeKnob(el, onChange) {
   const def = parseFloat(el.dataset.value);
   let value = def;
   const dial = $('.knob-dial', el);
-  const render = () => dial.style.setProperty('--rot', (-135 + ((value - min) / (max - min)) * 270) + 'deg');
+  const render = () => {
+    const frac = (value - min) / (max - min);
+    dial.style.setProperty('--rot', (-135 + frac * 270) + 'deg');
+    dial.style.setProperty('--arc', (frac * 270) + 'deg');
+  };
   render();
   onChange(value);
   let drag = null;
@@ -257,11 +261,11 @@ class DeckView {
     const w = (cv.width = cv.clientWidth), h = (cv.height = cv.clientHeight);
     ctx.clearRect(0, 0, w, h);
     if (!d.buffer || !d.peaks) {
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
       ctx.fillRect(0, h / 2 - 1, w, 2);
       return;
     }
-    const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+    const accent = getComputedStyle(this.root).getPropertyValue('--wave').trim() || getComputedStyle(document.body).getPropertyValue('--accent').trim();
     const N = d.peaks.length;
     const pos = d.position();
     if (d.loop.active) {
@@ -294,16 +298,16 @@ class DeckView {
 const viewA = new DeckView(deckA, $('#deckA'), deckB);
 const viewB = new DeckView(deckB, $('#deckB'), deckA);
 
-// Mixer EQ/filter/gain knobs: left column drives deck A, right column deck B.
-$$('#mixer .mk-col').forEach((col) => {
-  const d = col.dataset.deck === 'A' ? deckA : deckB;
-  $$('.knob', col).forEach((k) => {
-    const param = k.dataset.param;
-    makeKnob(k, (v) => {
-      if (param === 'gain') d.setGainDb(v);
-      else if (param === 'high' || param === 'mid' || param === 'low') d.setEq(param, v);
-      else if (param === 'filter') d.setFilter(v);
-    });
+// Mixer knobs: EQ/filter columns per deck, GAIN pair in the center (own data-deck).
+$$('#mixer .knob').forEach((k) => {
+  const side = k.dataset.deck || (k.closest('.mk-col') && k.closest('.mk-col').dataset.deck);
+  if (!side) return;
+  const d = side === 'A' ? deckA : deckB;
+  const param = k.dataset.param;
+  makeKnob(k, (v) => {
+    if (param === 'gain') d.setGainDb(v);
+    else if (param === 'high' || param === 'mid' || param === 'low') d.setEq(param, v);
+    else if (param === 'filter') d.setFilter(v);
   });
 });
 
@@ -431,8 +435,6 @@ function renderMp() {
 })();
 
 // ---------- mixer ----------
-$('#faderA').addEventListener('input', (e) => deckA.setFader(parseFloat(e.target.value)));
-$('#faderB').addEventListener('input', (e) => deckB.setFader(parseFloat(e.target.value)));
 $('#masterVol').addEventListener('input', (e) => engine.setMasterVolume(parseFloat(e.target.value)));
 $('#xfader').addEventListener('input', (e) => engine.setCrossfader(parseFloat(e.target.value)));
 $('#xcurve').addEventListener('change', (e) => { engine.setCurve(e.target.value); settings.curve = e.target.value; saveSettings(); });
@@ -447,14 +449,14 @@ $('#btnCueMaster').addEventListener('click', () => {
 
 function drawVu(canvas, level) {
   const ctx = canvas.getContext('2d');
-  const w = (canvas.width = canvas.clientWidth || 13), h = (canvas.height = canvas.clientHeight || 60);
+  const w = (canvas.width = canvas.clientWidth || 13), h = (canvas.height = canvas.clientHeight || 86);
   ctx.clearRect(0, 0, w, h);
-  const bars = Math.floor(h / 6);
+  const bars = 10, seg = 6, gap = 2.4;
   const lit = Math.round(level * bars);
-  for (let i = 0; i < lit; i++) {
-    const frac = i / bars;
-    ctx.fillStyle = frac > 0.85 ? '#ff3333' : frac > 0.6 ? '#ffe14d' : '#2bd47e';
-    ctx.fillRect(1, h - (i + 1) * 6, w - 2, 4);
+  for (let i = 0; i < bars; i++) {
+    const y = h - (i + 1) * (seg + gap) + gap;
+    ctx.fillStyle = i < lit ? (i >= 8 ? '#d81e1e' : i >= 6 ? '#f5a400' : '#2fd42f') : 'rgba(255,255,255,.07)';
+    ctx.fillRect(0.5, y, w - 1, seg);
   }
 }
 
@@ -851,41 +853,28 @@ async function runOnlineSearch() {
   renderBrowser();
 }
 
-function onlineResultsTable() {
+// Online results render inside the same library table, below the local matches.
+function onlineSection() {
   const wrap = document.createElement('div');
-  wrap.style.padding = '10px 12px';
-  const head = document.createElement('div');
-  head.style.cssText = 'display:flex;align-items:center;gap:10px;padding:4px 2px 10px';
-  head.innerHTML = '<span style="font-size:16px">&#9729;</span><b>YouTube Music</b><span class="dim">type in the search box and press Enter</span>';
-  wrap.appendChild(head);
-  if (onlineState.searching) {
-    const s = document.createElement('p');
-    s.className = 'dim';
-    s.textContent = 'Searching...';
-    wrap.appendChild(s);
-    return wrap;
-  }
-  if (!onlineState.results.length) {
-    const p = document.createElement('p');
-    p.className = 'dim';
-    p.textContent = onlineState.query ? 'No results for "' + onlineState.query + '".' : 'Search any song online - results load straight onto the decks, no local files needed.';
-    wrap.appendChild(p);
-    return wrap;
-  }
+  const sep = document.createElement('table');
+  sep.className = 'tracks';
+  sep.innerHTML = '<tbody><tr class="online-sep"><td colspan="7">&#9729; ONLINE - YouTube Music' + (onlineState.searching ? ' <span class="online-spin"></span>' : onlineState.results.length ? '' : ' - no results') + '</td></tr></tbody>';
+  wrap.appendChild(sep);
+  if (!onlineState.results.length) return wrap;
   const table = document.createElement('table');
   table.className = 'tracks';
-  table.innerHTML = '<thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Time</th><th>Load</th></tr></thead>';
   const tb = document.createElement('tbody');
   onlineState.results.forEach((r, i) => {
     const tr = document.createElement('tr');
-    [i + 1, r.title, r.artist, fmtTime(r.duration)].forEach((c) => { const td = document.createElement('td'); td.textContent = c == null ? '' : c; tr.appendChild(td); });
-    const loadTd = document.createElement('td');
+    tr.className = 'online-row';
+    const cells = ['\u2601', r.title, r.artist, '', fmtTime(r.duration), '', ''];
+    cells.forEach((c) => { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+    const loadTd = tr.lastChild;
     const a = document.createElement('button'); a.className = 'loadbtn a'; a.textContent = 'A'; a.title = 'Load on Deck A';
     a.addEventListener('click', (e) => { e.stopPropagation(); loadToDeck(viewA, onlineTrack(r)); });
     const b = document.createElement('button'); b.className = 'loadbtn b'; b.textContent = 'B'; b.title = 'Load on Deck B';
     b.addEventListener('click', (e) => { e.stopPropagation(); loadToDeck(viewB, onlineTrack(r)); });
     loadTd.append(a, ' ', b);
-    tr.appendChild(loadTd);
     tr.addEventListener('dblclick', () => loadToDeck(lastDeckView, onlineTrack(r)));
     tr.addEventListener('contextmenu', (e) => { e.preventDefault(); trackMenu(e, onlineTrack(r), 'online'); });
     tb.appendChild(tr);
@@ -924,15 +913,32 @@ $$('#libSide .side-cat').forEach((t) => t.addEventListener('click', () => {
 }));
 $('#searchBox').addEventListener('input', (e) => { browserState.search = e.target.value; renderBrowserSoft(); });
 $('#searchBox').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && browserState.cat === 'online') { e.preventDefault(); runOnlineSearch(); }
+  if (e.key === 'Enter') { e.preventDefault(); runOnlineSearch(); }
+  if (e.key === 'Escape') {
+    e.target.value = ''; browserState.search = ''; renderBrowserSoft(); e.target.blur();
+  }
 });
+
+// The search box floats over the table and appears only while searching.
+function updateSearchVis() {
+  const show = document.activeElement === $('#searchBox') || !!$('#searchBox').value || onlineState.searching || onlineState.results.length > 0;
+  $('#searchFloat').hidden = !show;
+  $('#browserContent').classList.toggle('with-search', !!show);
+}
+['focus', 'blur'].forEach((ev) => $('#searchBox').addEventListener(ev, () => setTimeout(updateSearchVis, 0)));
+// Typing anywhere jumps into search (capture phase, so deck hotkeys yield); Escape leaves it.
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target.tagName || '').toUpperCase();
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+  if (e.key.length === 1 && /[a-z0-9 ]/i.test(e.key)) {
+    e.stopImmediatePropagation();
+    $('#searchBox').focus();
+  }
+}, true);
 $('#sortSel').addEventListener('change', (e) => { browserState.sort = e.target.value; renderBrowser(); });
-$('#btnReverse').addEventListener('click', () => { browserState.reverse = !browserState.reverse; $('#btnReverse').classList.toggle('on', browserState.reverse); renderBrowser(); });
 $('#btnAddFolder').addEventListener('click', async () => { if (await library.addFolders()) rescan(); });
-$('#btnAddFiles').addEventListener('click', async () => { const n = await library.addFiles(); if (n) toast(n + ' files added'); });
 $('#btnRescan').addEventListener('click', () => rescan());
-$('#btnPlayAll').addEventListener('click', () => playAll(false));
-$('#btnShuffleAll').addEventListener('click', () => playAll(true));
 
 async function playAll(shuffle) {
   const list = shuffle ? currentList.slice().sort(() => Math.random() - 0.5) : currentList;
@@ -965,7 +971,7 @@ function trackTable(list, view) {
   }
   const table = document.createElement('table');
   table.className = 'tracks';
-  table.innerHTML = '<thead><tr><th>#</th><th>Title</th><th>Artist</th><th>BPM</th><th>Time</th><th>Key</th><th>Genre</th><th>&#9733;</th><th>Plays</th><th>Load</th></tr></thead>';
+
   const tb = document.createElement('tbody');
   const cap = Math.min(list.length, 800);
   for (let i = 0; i < cap; i++) {
@@ -975,19 +981,12 @@ function trackTable(list, view) {
     if ((deckA.track && deckA.track.path === t.path) || (deckB.track && deckB.track.path === t.path)) tr.classList.add('ondeck');
     const cells = [i + 1, t.title, t.artist, t.bpm ? Math.round(t.bpm) : '', fmtTime(t.duration), t.key || '', t.genre || ''];
     cells.forEach((c) => { const td = document.createElement('td'); td.textContent = c == null ? '' : c; tr.appendChild(td); });
-    const starTd = document.createElement('td');
-    starTd.appendChild(starRow(t));
-    tr.appendChild(starTd);
-    const playsTd = document.createElement('td');
-    playsTd.textContent = t.plays || 0;
-    tr.appendChild(playsTd);
-    const loadTd = document.createElement('td');
+    const loadTd = tr.lastChild;
     const a = document.createElement('button'); a.className = 'loadbtn a'; a.textContent = 'A'; a.title = 'Load on Deck A';
     a.addEventListener('click', (e) => { e.stopPropagation(); loadToDeck(viewA, t); });
     const b = document.createElement('button'); b.className = 'loadbtn b'; b.textContent = 'B'; b.title = 'Load on Deck B';
     b.addEventListener('click', (e) => { e.stopPropagation(); loadToDeck(viewB, t); });
     loadTd.append(a, ' ', b);
-    tr.appendChild(loadTd);
     tr.addEventListener('dblclick', () => loadToDeck(lastDeckView, t));
     tr.addEventListener('click', () => { $$('#browserContent tr.selected').forEach((x) => x.classList.remove('selected')); tr.classList.add('selected'); selectedTrack = t; });
     tr.addEventListener('contextmenu', (e) => { e.preventDefault(); selectedTrack = t; trackMenu(e, t, view); });
@@ -996,7 +995,7 @@ function trackTable(list, view) {
   }
   if (list.length > cap) {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td colspan="10" class="dim">... and ' + (list.length - cap) + ' more (use search)</td>';
+    tr.innerHTML = '<td colspan="7" class="dim">... and ' + (list.length - cap) + ' more (use search)</td>';
     tb.appendChild(tr);
   }
   table.appendChild(tb);
@@ -1032,6 +1031,11 @@ function applyView(list) {
 }
 
 function renderBrowser() {
+  renderBrowserInner();
+  updateSearchVis();
+}
+
+function renderBrowserInner() {
   const host = $('#browserContent');
   host.innerHTML = '';
   const st = browserState;
@@ -1040,6 +1044,15 @@ function renderBrowser() {
 
   if (st.cat === 'all') {
     host.appendChild(trackTable(applyView(library.tracks), 'songs'));
+    if (onlineState.searching || onlineState.results.length) {
+      host.appendChild(onlineSection());
+    } else {
+      const tip = document.createElement('p');
+      tip.className = 'dim';
+      tip.style.cssText = 'padding:6px 10px;font-size:10.5px';
+      tip.innerHTML = '&#9729; Tip: type any song name above and press Enter - online results appear right here and load straight onto the decks.';
+      host.appendChild(tip);
+    }
   } else if (st.cat === 'favorites') {
     host.appendChild(trackTable(applyView(library.tracks.filter((t) => (t.rating || 0) >= 4)), 'songs'));
   } else if (st.cat === 'recent') {
@@ -1094,8 +1107,6 @@ function renderBrowser() {
     }
     host.appendChild(crumb('folders / ' + st.folderPrefix, () => { st.folderPrefix = null; renderBrowser(); }));
     host.appendChild(trackTable(applyView(library.tracks.filter((t) => t.path.startsWith(st.folderPrefix))), 'songs'));
-  } else if (st.cat === 'online') {
-    host.appendChild(onlineResultsTable());
   } else if (st.cat === 'queue') {
     const bar = document.createElement('div');
     bar.style.padding = '8px';
@@ -1166,8 +1177,19 @@ function frame() {
 }
 engine.onLevel = ({ master }) => drawVu($('#vuMaster'), master);
 
+// ---------- stage fit: scale the 1280x720 skin to the window ----------
+function fitStage() {
+  const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  const st = $('#stage');
+  st.style.transform = 'scale(' + s + ')';
+  st.style.left = Math.max(0, (window.innerWidth - 1280 * s) / 2) + 'px';
+  st.style.top = Math.max(0, (window.innerHeight - 720 * s) / 2) + 'px';
+}
+window.addEventListener('resize', fitStage);
+
 // ---------- init ----------
 (async function init() {
+  fitStage();
   await library.init();
   settings = library.db.settings || {};
   applySettings();
