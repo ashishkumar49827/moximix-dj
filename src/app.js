@@ -39,9 +39,14 @@ function makeKnob(el, onChange) {
   const def = parseFloat(el.dataset.value);
   let value = def;
   const dial = $('.knob-dial', el);
+  // Skin art points straight up at value 0; anchor the sweep there.
+  const zeroFrac = Math.min(1, Math.max(0, (0 - min) / (max - min)));
   const render = () => {
     const frac = (value - min) / (max - min);
-    dial.style.setProperty('--rot', (-135 + frac * 270) + 'deg');
+    const rot = frac >= zeroFrac
+      ? ((frac - zeroFrac) / (1 - zeroFrac || 1)) * 135
+      : ((frac - zeroFrac) / (zeroFrac || 1)) * 135;
+    dial.style.setProperty('--rot', rot + 'deg');
     dial.style.setProperty('--arc', (frac * 270) + 'deg');
   };
   render();
@@ -933,6 +938,9 @@ document.addEventListener('keydown', (e) => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
   if (e.key.length === 1 && /[a-z0-9 ]/i.test(e.key)) {
     e.stopImmediatePropagation();
+    // Unhide first: a display:none input cannot take focus.
+    $('#searchFloat').hidden = false;
+    $('#browserContent').classList.add('with-search');
     $('#searchBox').focus();
   }
 }, true);
@@ -978,6 +986,7 @@ function trackTable(list, view) {
     const t = list[i];
     const tr = document.createElement('tr');
     tr.draggable = true;
+    tr.classList.add('track-row');
     if ((deckA.track && deckA.track.path === t.path) || (deckB.track && deckB.track.path === t.path)) tr.classList.add('ondeck');
     const cells = [i + 1, t.title, t.artist, t.bpm ? Math.round(t.bpm) : '', fmtTime(t.duration), t.key || '', t.genre || ''];
     cells.forEach((c) => { const td = document.createElement('td'); td.textContent = c == null ? '' : c; tr.appendChild(td); });

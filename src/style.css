@@ -267,3 +267,13 @@ input.pitch::-webkit-slider-thumb { -webkit-appearance:none; width:60px; height:
   background:#1c1c1f; border:1px solid #ff7a1a; color:#ffd9ad; border-radius:6px;
   padding:8px 18px; font-size:12.5px; }
 .deck { --wave:#2fa4e7; }
+
+/* ---------- live feedback on skin hit areas ---------- */
+.ghost { cursor:pointer; border-radius:6px; transition:background .08s, box-shadow .08s; }
+.ghost:hover { background:rgba(255,122,26,.16); }
+.ghost:active { background:rgba(255,122,26,.32); }
+.ghost.on { background:rgba(255,110,10,.28);
+  box-shadow:0 0 10px 2px rgba(255,110,10,.65), inset 0 0 8px rgba(255,140,30,.55); }
+.platter:active .platter-disc { filter:brightness(1.18); }
+.deck.playing .platter { filter:drop-shadow(0 0 10px rgba(255,122,26,.45)); }
+.loadbtn:hover { background:#ff7a1a; color:#000; }

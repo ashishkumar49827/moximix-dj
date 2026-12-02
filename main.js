@@ -12,6 +12,13 @@ const AUDIO_EXT = new Set(['.mp3', '.wav', '.ogg', '.oga', '.flac', '.m4a', '.aa
 let win = null;
 let psbId = null;
 
+// fetch()/streaming access to local audio from the renderer requires the custom
+// scheme to be privileged BEFORE the app is ready - without this fetch('media://...')
+// fails and tracks never load.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }
+]);
+
 // ---- Online music (YouTube Music via youtubei.js, ESM loaded dynamically) ----
 let ytm = null;
 async function backend() {
